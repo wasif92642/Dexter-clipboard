@@ -1,0 +1,23 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'; script-src 'self'" />
+  <title>Sticky note</title>
+  <link rel="stylesheet" href="note.css" />
+</head>
+<body>
+  <header class="bar">
+    <button id="newBtn" class="b" data-icon="plus" title="New note (Ctrl+N)" aria-label="New note"></button>
+    <div id="colors" class="colors"></div>
+    <div class="spacer"></div>
+    <button id="topBtn" class="b" data-icon="pin" title="Keep on top" aria-label="Keep on top"></button>
+    <button id="delBtn" class="b" data-icon="trash" title="Delete note" aria-label="Delete note"></button>
+    <button id="closeBtn" class="b" data-icon="close" title="Close (Ctrl+W). The note is kept." aria-label="Close"></button>
+  </header>
+  <textarea id="text" placeholder="Write a note…" spellcheck="true"></textarea>
+  <footer class="foot"><span id="status"></span><span id="count"></span></footer>
+  <script src="icons.js"></script>
+  <script src="note.js"></script>
+</body>
+</html>

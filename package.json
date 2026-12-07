@@ -1,0 +1,55 @@
+{
+  "name": "dexter-clipboard",
+  "productName": "Dexter Clipboard",
+  "version": "1.6.0",
+  "description": "Clipboard history, sticky notes, team tasks and developer tools for Windows and Linux",
+  "main": "src/main/index.js",
+  "scripts": {
+    "start": "electron .",
+    "icon": "node scripts/make-icon.js",
+    "dist": "node scripts/make-icon.js && electron-builder --win nsis",
+    "dist:linux": "node scripts/make-icon.js && electron-builder --linux dir --x64 && node scripts/build-deb.js",
+    "test": "node --test \"tests/unit/*.test.js\"",
+    "test:ui": "node tests/ui/popup.js dist/test-ui && node tests/ui/team.js dist/test-ui && node tests/ui/remote.js dist/test-ui && node tests/ui/files.js dist/test-ui && node tests/ui/relay.js dist/test-ui"
+  },
+  "author": "Dextor Technologies",
+  "license": "MIT",
+  "build": {
+    "appId": "com.dextor.clipboard",
+    "productName": "Dexter Clipboard",
+    "files": [
+      "src/**/*",
+      "package.json"
+    ],
+    "directories": {
+      "buildResources": "build",
+      "output": "dist"
+    },
+    "win": {
+      "target": "nsis",
+      "icon": "build/icon.png"
+    },
+    "nsis": {
+      "oneClick": false,
+      "perMachine": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true,
+      "runAfterFinish": true,
+      "shortcutName": "Dexter Clipboard",
+      "artifactName": "DexterClipboard-Setup-${version}.exe"
+    },
+    "linux": {
+      "executableName": "dexter-clipboard",
+      "icon": "build/icon.png",
+      "category": "Utility"
+    }
+  },
+  "devDependencies": {
+    "electron": "^45.5.0",
+    "electron-builder": "^26.18.0"
+  },
+  "engines": {
+    "node": ">=22"
+  }
+}

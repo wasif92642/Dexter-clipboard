@@ -1,0 +1,23 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'; script-src 'self'" />
+  <title>Notification</title>
+  <link rel="stylesheet" href="styles.css" />
+  <style>
+    body { border: 1px solid var(--border); border-left: 4px solid var(--accent); background: var(--surface); padding: 10px 12px; gap: 6px; }
+    header { display: flex; gap: 8px; align-items: flex-start; }
+    #title { font-weight: 700; flex: 1; }
+    #body { flex: 1; overflow: hidden; color: var(--text-2); white-space: pre-line; word-break: break-word; cursor: pointer; font-size: 12.5px; }
+    .row { justify-content: flex-end; flex-wrap: nowrap; }
+    .row .btn { padding: 5px 10px; font-size: 12.5px; }
+  </style>
+</head>
+<body>
+  <header><div id="title"></div><button id="close" class="icon-btn" aria-label="Close">✕</button></header>
+  <div id="body"></div>
+  <div id="actions" class="row"></div>
+  <script src="toast.js"></script>
+</body>
+</html>

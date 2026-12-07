@@ -1,0 +1,191 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' file: data:; style-src 'self' 'unsafe-inline'; script-src 'self'" />
+  <title>Dexter Clipboard</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <header class="titlebar">
+    <div class="brand"><img src="../assets/icon.png" alt="" />Dexter Clipboard<span id="paused" class="badge-paused" hidden>Paused</span></div>
+    <button id="teamBtn" class="btn-team" data-icon="board" data-size="15" title="Open the full team board (Ctrl+B on the Tasks tab)">Board</button>
+    <button id="closeBtn" class="icon-btn" data-icon="close" title="Close (Esc)" aria-label="Close"></button>
+  </header>
+
+  <nav class="tabs" role="tablist">
+    <button data-tab="all" class="tab active" title="Ctrl+1">History<span id="countAll" class="count"></span></button>
+    <button data-tab="pinned" class="tab" title="Ctrl+2">Pinned<span id="countPinned" class="count"></span></button>
+    <button data-tab="notes" class="tab" title="Ctrl+3">Notes<span id="countNotes" class="count"></span></button>
+    <button data-tab="tasks" class="tab" title="Ctrl+4">Tasks<span id="countTasks" class="count"></span></button>
+    <button data-tab="tools" class="tab" title="Ctrl+5">Tools</button>
+    <button data-tab="settings" class="tab tab-icon" data-icon="settings" title="Settings (Ctrl+6)" aria-label="Settings"></button>
+  </nav>
+
+  <section id="listView" class="view">
+    <div class="searchbar">
+      <div class="search-wrap">
+        <span class="search-ico" data-icon="search" data-size="15"></span>
+        <input id="search" type="text" placeholder="Search…" autocomplete="off" spellcheck="false" />
+      </div>
+      <select id="filter" title="Filter by type">
+        <option value="">All types</option>
+        <option value="text">Text</option>
+        <option value="link">Links</option>
+        <option value="image">Images</option>
+      </select>
+      <select id="taskFilter" title="Which tasks" hidden>
+        <option value="open">My open</option>
+        <option value="done">My done</option>
+        <option value="everyone">Everyone</option>
+      </select>
+      <button id="newBtn" class="btn-new" data-icon="plus" data-size="14" title="New snippet (Ctrl+N)"><span id="newLabel">New</span></button>
+    </div>
+    <ul id="list" class="list" role="listbox"></ul>
+    <div id="empty" class="empty" hidden></div>
+    <div id="teamStatus" class="team-status" hidden></div>
+    <footer id="hints" class="hints"></footer>
+  </section>
+
+  <section id="toolsView" class="view tools" hidden>
+    <div id="toolGroups" class="seg tool-groups"></div>
+    <div id="toolChips" class="tool-chips"></div>
+    <div class="io-head">
+      <span>Input</span>
+      <button id="toolLatest" class="link-btn" title="Load the newest copy">Latest copy</button>
+      <button id="toolClear" class="link-btn">Clear</button>
+    </div>
+    <textarea id="toolInput" spellcheck="false" placeholder="Paste or type here…"></textarea>
+    <div class="io-head"><span>Result</span><span id="toolError" class="tool-error" role="alert"></span></div>
+    <textarea id="toolOutput" spellcheck="false" readonly></textarea>
+    <div class="row tool-actions">
+      <button id="toolCopy" class="btn primary">Copy <kbd>Ctrl+Enter</kbd></button>
+      <button id="toolPaste" class="btn" title="Paste into the app you came from (Ctrl+Shift+Enter)">Paste</button>
+      <button id="toolChain" class="btn" title="Use the result as the next input (Ctrl+U)">Use as input</button>
+    </div>
+    <footer class="hints">
+      <span><kbd>Alt+↑↓</kbd> change tool</span><span><kbd>Ctrl+Shift+Enter</kbd> paste</span><span><kbd>Ctrl+U</kbd> chain</span><span>Runs on this PC only</span>
+    </footer>
+  </section>
+
+  <section id="settingsView" class="view settings" hidden>
+    <div class="group">
+      <h4>Appearance</h4>
+      <div class="seg" id="sTheme">
+        <button data-v="light" data-icon="sun" data-size="14">Light</button>
+        <button data-v="dark" data-icon="moon" data-size="14">Dark</button>
+        <button data-v="system" data-icon="monitor" data-size="14">System</button>
+      </div>
+    </div>
+
+    <div class="group">
+      <h4>Shortcuts <span class="sub">click a box, then press the keys</span></h4>
+      <div class="kv"><span>Open history</span><input id="sHistory" class="shortcut" readonly /></div>
+      <div class="kv"><span>Open pinned</span><input id="sPinned" class="shortcut" readonly /></div>
+      <div class="kv"><span>New sticky note</span><input id="sNote" class="shortcut" readonly /></div>
+      <div class="kv"><span>Open my tasks</span><input id="sTasks" class="shortcut" readonly /></div>
+      <div class="kv"><span>Open developer tools</span><input id="sTools" class="shortcut" readonly /></div>
+      <div class="kv"><span>Send files to a teammate</span><input id="sFiles" class="shortcut" readonly /></div>
+      <label class="check"><input id="sQuick" type="checkbox" /> <span><b>Ctrl+Alt+1…9</b> pastes pinned item #1…#9 instantly</span></label>
+    </div>
+
+    <div class="group">
+      <h4>Behaviour</h4>
+      <label class="check"><input id="sAuto" type="checkbox" /> <span>Enter / click pastes straight into the app you were in</span></label>
+      <label class="check"><input id="sStartup" type="checkbox" /> <span>Start with Windows</span></label>
+      <label class="check"><input id="sPaused" type="checkbox" /> <span>Pause capturing (e.g. while copying passwords)</span></label>
+      <label class="check"><input id="sNotify" type="checkbox" /> <span>Popup notifications for team tasks</span></label>
+      <div class="kv"><span>Keep last <b>N</b> history items<br><small>Pinned items are always kept</small></span><input id="sMax" type="number" min="10" max="5000" step="10" /></div>
+    </div>
+
+    <div class="group">
+      <h4>Daily backup</h4>
+      <p class="hint">Once a day, everything (history, pinned items, snippets, sticky notes and settings) is saved into <b>one file</b>, <code>DexterClipboard-Backup.json</code>, in the folder you choose. Each day's backup replaces the previous one.</p>
+      <div class="path-row">
+        <input id="sBackupDir" readonly placeholder="No folder chosen. Backup is off." />
+        <button id="pickDir" class="btn">Choose…</button>
+      </div>
+      <label class="check"><input id="sBackupImages" type="checkbox" /> <span>Include images (bigger file)</span></label>
+      <p id="backupInfo" class="hint"></p>
+      <div class="row">
+        <button id="backupNow" class="btn primary">Back up now</button>
+        <button id="restoreBtn" class="btn">Restore…</button>
+        <button id="openBackupDir" class="btn">Open folder</button>
+      </div>
+    </div>
+
+    <div class="group">
+      <h4>Received files</h4>
+      <p class="hint">Files that teammates send you are saved in this folder.</p>
+      <div class="path-row">
+        <input id="sFilesDir" readonly />
+        <button id="pickFilesDir" class="btn">Choose…</button>
+      </div>
+      <div class="row">
+        <button id="openFilesDir" class="btn">Open folder</button>
+        <button id="defaultFilesDir" class="btn">Use default</button>
+      </div>
+    </div>
+
+    <div class="group">
+      <h4>Data</h4>
+      <div class="row"><button id="clearBtn" class="btn danger">Clear history</button></div>
+    </div>
+    <p id="settingsMsg" class="msg"></p>
+  </section>
+
+  <div id="modal" class="modal" hidden>
+    <div class="dialog">
+      <h3 id="modalTitle">New snippet</h3>
+      <input id="mLabel" placeholder="Label (optional, e.g. 'Email signature')" />
+      <textarea id="mText" placeholder="Text…" spellcheck="false"></textarea>
+      <label class="check"><input id="mPinned" type="checkbox" checked /> <span>Pin it</span></label>
+      <div class="row">
+        <button id="mSave" class="btn primary">Save <kbd>Ctrl+Enter</kbd></button>
+        <button id="mCancel" class="btn">Cancel</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="taskModal" class="modal" hidden>
+    <div class="dialog">
+      <h3 id="tHeading">New task</h3>
+      <input id="tTitle" placeholder="What needs doing?" maxlength="200" />
+      <textarea id="tDesc" class="short" placeholder="Details (optional)"></textarea>
+      <div class="grid2">
+        <label>Status
+          <select id="tStatus">
+            <option value="todo">To do</option>
+            <option value="doing">In progress</option>
+            <option value="review">In review</option>
+            <option value="done">Done</option>
+          </select>
+        </label>
+        <label>Priority
+          <select id="tPriority">
+            <option value="low">Low</option>
+            <option value="normal">Normal</option>
+            <option value="high">High</option>
+          </select>
+        </label>
+        <label>Project<select id="tProject"></select></label>
+        <label>Due<input id="tDue" type="date" /></label>
+        <label id="tAssigneeWrap" class="wide">Assign to<select id="tAssignee"></select></label>
+      </div>
+      <textarea id="tNotes" class="short" placeholder="Progress notes (optional)"></textarea>
+      <p id="tError" class="msg err" role="alert"></p>
+      <div class="row">
+        <button id="tSave" class="btn primary">Save <kbd>Ctrl+Enter</kbd></button>
+        <button id="tCancel" class="btn">Cancel</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="toast" class="toast" role="status" hidden></div>
+
+  <script src="icons.js"></script>
+  <script src="renderer.js"></script>
+  <script src="tasks.js"></script>
+  <script src="tools.js"></script>
+</body>
+</html>
