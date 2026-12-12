@@ -8,12 +8,14 @@ const { windowsCommand, xdotoolArgs, onDesktop } = require('../core/remote-input
 
 const SCRIPT = path.join(__dirname, 'input-helper.ps1');
 
-// Wayland does not let one app control others
-function canControl() {
-  if (process.platform === 'win32') return true;
-  if (process.platform !== 'linux' || process.env.XDG_SESSION_TYPE === 'wayland') return false;
-  try { execFileSync('which', ['xdotool'], { stdio: 'ignore' }); return true; } catch { return false; }
+// why this PC cannot be controlled, or '' when it can. Wayland does not let one app control others.
+function controlProblem() {
+  if (process.platform === 'win32') return '';
+  if (process.platform !== 'linux') return 'Control works on Windows and Linux only.';
+  if (process.env.XDG_SESSION_TYPE === 'wayland') return 'This PC uses a Wayland session, which does not allow remote control. At the login screen choose "Ubuntu on Xorg" (offered on Ubuntu 24.04 and older).';
+  try { execFileSync('which', ['xdotool'], { stdio: 'ignore' }); return ''; } catch { return 'Install xdotool to allow remote control: sudo apt install xdotool'; }
 }
+const canControl = () => !controlProblem();
 
 // releases anything the viewer left pressed, so no key stays stuck
 function trackPressed(send) {
@@ -131,4 +133,4 @@ function createInjector({ dataDir, testMode, getScreen }) {
   return { inject: t.inject, release: t.release, stop: t.release, elevate: async () => { throw new Error('Not available on Linux.'); } };
 }
 
-module.exports = { createInjector, canControl, startAdminHelper };
+module.exports = { createInjector, canControl, controlProblem, startAdminHelper };

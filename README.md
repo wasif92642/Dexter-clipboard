@@ -144,7 +144,8 @@ Board → **Screen sharing**.
 - Both PCs need to be online and on the same network. Video and input go directly between them, encrypted. Allow the app through the firewall on both.
 - The viewer has a **Full screen** button (or **Ctrl+Alt+F**). Esc and other keys still go to the other PC.
 - The main screen is shown first. With more than one monitor, the viewer picks which one from a list. No sound is sent.
-- On Linux, control needs an X11 session; Wayland is view only and the desktop picks the screen.
+- On Linux, control needs an X11 session (choose **Ubuntu on Xorg** at the login screen, Ubuntu 24.04 and older); Wayland is view only and the desktop picks the screen.
+- **Online, requests off** means that person has unticked *Let admins ask to see my screen* on their own PC. Only they can tick it again.
 - Sessions are listed under *Recent sessions*. Employees can turn off incoming requests on the same page.
 
 ### Anytime access (connect without asking)

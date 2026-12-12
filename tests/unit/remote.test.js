@@ -149,3 +149,13 @@ test('people hear about changes made by others', () => {
   assert.deepStrictEqual(changesByOthers(make('employee', [task]), make('employee', [task]), 'm'), []);
   assert.strictEqual(changesByOthers(make('employee', []), make('employee', [], [{ id: 'p', name: 'CRM', memberIds: ['m'] }]), 'm')[0].body, 'CRM');
 });
+
+test('a PC with requests switched off shows as online, not offline', () => {
+  const { as } = setup();
+  const ali = () => as('a', 'poll').people.find((p) => p.id === 'm');
+  as('m', 'poll', { available: false, controllable: false });
+  assert.deepStrictEqual([ali().online, ali().accepting, ali().viewOnly], [true, false, true]);
+  assert.throws(() => as('a', 'request', { to: 'm' }), /switched off/);
+  as('m', 'poll');
+  assert.deepStrictEqual([ali().online, ali().accepting, ali().viewOnly], [true, true, false]);
+});

@@ -14,7 +14,9 @@ const ONLINE_WINDOW = 10_000;
 function createBroker({ findUser, listUsers, record, fail, now = Date.now }) {
   const sessions = new Map(); // id -> session
   const mail = new Map();     // userId -> waiting messages
-  const seen = new Map();     // userId -> last time that PC checked in
+  const seen = new Map();     // userId -> last time that PC checked in and took requests
+  const present = new Map();  // userId -> last time that PC checked in at all
+  const viewOnly = new Set(); // PCs that cannot be controlled (for example Wayland)
   const anytime = new Set();  // PCs whose own user switched on anytime access (shown to admins)
   const away = new Set();     // PCs that currently reach the hub through the relay
 
@@ -24,6 +26,8 @@ function createBroker({ findUser, listUsers, record, fail, now = Date.now }) {
     mail.set(userId, box.slice(-200));
   };
   const name = (id) => findUser(id)?.name || 'Unknown';
+  const recent = (map, id) => now() - (map.get(id) || 0) <= ONLINE_WINDOW;
+  const unreachable = (id, who) => fail(recent(present, id) ? `${who} has screen requests switched off.` : `${who} is not online right now.`);
   const other = (s, userId) => (userId === s.viewerId ? s.sharerId : s.viewerId);
 
   function end(s, reason, by) {
@@ -55,7 +59,7 @@ function createBroker({ findUser, listUsers, record, fail, now = Date.now }) {
     request(user, { to, control }, { outside }) {
       const target = findUser(to);
       if (!target || !target.active) fail('Unknown person.');
-      if (now() - (seen.get(to) || 0) > ONLINE_WINDOW) fail('That person is not online right now.');
+      if (!recent(seen, to)) unreachable(to, 'That person');
       const s = open(user, target, user.id, control);
       // from or to outside the office: the person must accept, even with anytime access
       post(to, { type: 'request', sessionId: s.id, from: user.name, control: s.control, outside: !!outside || away.has(to) });
@@ -64,7 +68,7 @@ function createBroker({ findUser, listUsers, record, fail, now = Date.now }) {
     share(user, { to, control }) {
       const target = findUser(to);
       if (!target || !target.active) fail('Unknown person.');
-      if (now() - (seen.get(to) || 0) > ONLINE_WINDOW) fail('That admin is not online right now.');
+      if (!recent(seen, to)) unreachable(to, 'That admin');
       const s = open(target, user, user.id, control);
       post(to, { type: 'share-offer', sessionId: s.id, from: user.name, control: s.control });
       return { sessionId: s.id };
@@ -95,7 +99,9 @@ function createBroker({ findUser, listUsers, record, fail, now = Date.now }) {
       return {};
     },
     // collect waiting messages; also tells the hub this PC is online
-    poll(user, { available = true, unattended = false }, { outside }) {
+    poll(user, { available = true, unattended = false, controllable = true }, { outside }) {
+      present.set(user.id, now());
+      if (controllable) viewOnly.delete(user.id); else viewOnly.add(user.id);
       if (outside) away.add(user.id); else away.delete(user.id);
       if (available) seen.set(user.id, now()); else seen.delete(user.id);
       if (unattended) anytime.add(user.id); else anytime.delete(user.id);
@@ -103,7 +109,13 @@ function createBroker({ findUser, listUsers, record, fail, now = Date.now }) {
       mail.delete(user.id);
       const people = listUsers()
         .filter((u) => u.active && u.id !== user.id && (user.role === 'admin' || u.role === 'admin'))
-        .map((u) => ({ id: u.id, name: u.name, role: u.role, online: now() - (seen.get(u.id) || 0) <= ONLINE_WINDOW, anytime: user.role === 'admin' && anytime.has(u.id) && now() - (seen.get(u.id) || 0) <= ONLINE_WINDOW }));
+        .map((u) => ({
+          id: u.id, name: u.name, role: u.role,
+          online: recent(present, u.id),
+          accepting: recent(seen, u.id),
+          viewOnly: recent(present, u.id) && viewOnly.has(u.id),
+          anytime: user.role === 'admin' && anytime.has(u.id) && recent(seen, u.id),
+        }));
       return { messages, people };
     },
   };

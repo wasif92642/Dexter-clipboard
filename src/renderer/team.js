@@ -319,7 +319,7 @@ function remotePage() {
   const admin = isAdmin();
   const busy = remote.waiting || !!remote.active;
   const row = (p) => {
-    const off = !p.online || busy;
+    const off = !p.online || p.accepting === false || busy;
     const act = (label, mode, control, disabled) => {
       const b = button(label, () => startShare(p.id, mode, control));
       b.disabled = off || !!disabled;
@@ -327,9 +327,10 @@ function remotePage() {
     };
     return h('tr', {},
       h('td', {}, avatar(p.name), p.name, p.anytime ? h('span', { class: 'tag' }, 'Anytime access') : null), h('td', {}, p.role),
-      h('td', {}, h('span', { class: 'status' + (p.online ? '' : ' off') }, p.online ? 'Online' : 'Offline')),
+      h('td', {}, h('span', { class: 'status' + (p.online ? '' : ' off') }, !p.online ? 'Offline' : p.accepting === false ? 'Online, requests off' : 'Online'),
+        p.viewOnly ? h('span', { class: 'tag', title: 'This PC cannot be controlled, only viewed' }, 'View only') : null),
       h('td', {}, h('div', { class: 'row' },
-        admin ? [act(p.anytime ? 'View' : 'Ask to view', 'ask', false), act(p.anytime ? 'Control' : 'Ask to control', 'ask', true)] : null,
+        admin ? [act(p.anytime ? 'View' : 'Ask to view', 'ask', false), act(p.anytime ? 'Control' : 'Ask to control', 'ask', true, p.viewOnly)] : null,
         p.role === 'admin' ? [act('Share my screen', 'share', false), act('Share with control', 'share', true, !remote.canControl)] : null)));
   };
   const allow = h('input', { type: 'checkbox', checked: remote.allowRequests !== false });
@@ -337,6 +338,7 @@ function remotePage() {
 
   return h('div', { class: 'page' },
     h('p', { class: 'hint' }, 'The person at a PC must accept each request, unless they have switched on anytime access for it (office network only; from outside they are always asked). While sharing, a red bar stays on their screen with a Stop button (or Ctrl+Alt+X).'),
+    remote.controlProblem ? h('div', { class: 'banner' }, remote.controlProblem) : null,
     remote.waiting ? h('div', { class: 'banner' }, 'Waiting for an answer…', button('Cancel request', () => api.remoteCancel())) : null,
     remote.active ? h('div', { class: 'banner' }, remote.active.role === 'sharer' ? `Sharing your screen with ${remote.active.peer}` : `Viewing ${remote.active.peer}'s screen`) : null,
     remote.people.length

@@ -3,7 +3,7 @@
 // on anytime access with their password. The red bar is always shown while sharing.
 const { BrowserWindow, ipcMain, screen, session, desktopCapturer, globalShortcut } = require('electron');
 const path = require('path');
-const { createInjector, canControl } = require('../platform/input');
+const { createInjector, controlProblem } = require('../platform/input');
 const { parseInput } = require('../core/remote-input');
 const { createAnytimeAccess } = require('../core/anytime-access');
 const { APP_ICON } = require('./assets');
@@ -18,7 +18,8 @@ module.exports = function createRemote(ctx) {
   let people = [];
   let sendQueue = Promise.resolve();
 
-  const controllable = canControl();
+  const problem = controlProblem();
+  const controllable = !problem;
   const access = createAnytimeAccess(library.dataDir);
   const myId = () => ctx.team.session().data?.me.id;
   const anytime = () => access.for(myId()); // null when off
@@ -33,6 +34,7 @@ module.exports = function createRemote(ctx) {
   const state = () => ({
     people,
     canControl: controllable,
+    controlProblem: problem,
     anytime: anytime(),
     allowRequests: allowRequests(),
     waiting: waiting.size > 0,
@@ -115,6 +117,7 @@ module.exports = function createRemote(ctx) {
       body: sharing
         ? (control ? 'Allow only if you expect this. "Allow control" lets them use your mouse and keyboard.' : 'Allow only if you expect this.')
           + (monitors > 1 ? ` They can switch between your ${monitors} monitors.` : '')
+          + (message.control && !controllable ? ` Control was asked for, but is not possible here. ${problem}` : '')
         : (message.control ? 'They also allow you to control their mouse and keyboard.' : 'View only.'),
       actions: sharing
         ? [{ id: 'no', label: 'Decline' }, { id: 'view', label: 'Allow viewing', primary: true }, ...(control ? [{ id: 'control', label: 'Allow control' }] : [])]
@@ -165,7 +168,7 @@ module.exports = function createRemote(ctx) {
       return;
     }
     const busy = !!current || waiting.size > 0;
-    const reply = await ctx.team.remote({ op: 'poll', available: busy || allowRequests() || !!anytime(), unattended: !!anytime() });
+    const reply = await ctx.team.remote({ op: 'poll', available: busy || allowRequests() || !!anytime(), unattended: !!anytime(), controllable });
     if (!reply) return;
     if (JSON.stringify(reply.people) !== JSON.stringify(people)) { people = reply.people; push(); }
     reply.messages.forEach(receive);
